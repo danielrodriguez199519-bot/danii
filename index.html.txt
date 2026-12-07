@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Goku Checklist</title>
+<style>
+:root{--bg:#0b1020;--card:#161d33;--card2:#1f2847;--acc:#ff9f1c;--acc2:#ffd166;--txt:#f4f6ff;--mut:#8f9bc2;--ok:#2ec4b6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:radial-gradient(circle at top,#1b2650,#0b1020 60%);background-color:var(--bg);color:var(--txt);min-height:100vh;padding:14px}
+.wrap{max-width:820px;margin:0 auto}
+h1{text-align:center;margin:6px 0 14px;font-size:1.5rem;color:var(--acc2);letter-spacing:2px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+button{background:var(--acc);color:#1a1200;border:0;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;font-size:.95rem}
+button.sec{background:var(--card2);color:var(--txt)}
+input[type=text]{background:var(--card2);border:1px solid #33407a;color:var(--txt);padding:10px;border-radius:10px;font-size:1rem;width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.hero{display:flex;gap:14px;align-items:center}
+.hero img,.hero .ph{width:120px;height:120px;border-radius:16px;background:var(--card2);object-fit:contain;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:800;color:var(--acc2);flex:none}
+.big{font-size:1.25rem;font-weight:800;color:var(--acc2)}
+.bar{background:var(--card2);height:14px;border-radius:8px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.cal .h{text-align:center;color:var(--mut);font-size:.75rem;padding:4px 0}
+.d{aspect-ratio:1;border-radius:10px;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-weight:700;border:2px solid transparent}
+.d small{font-size:.65rem;color:var(--mut);font-weight:400}
+.d.sel{border-color:var(--acc)}
+.d.hoy{background:#2b3a78}
+.d.full{background:var(--ok);color:#06231f}
+.d.full small{color:#06231f}
+.d.vac{background:transparent;cursor:default}
+.t{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--card2);margin-bottom:8px}
+.t input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.t span{flex:1}
+.x{background:transparent;color:var(--mut);padding:4px 8px}
+.prof{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;background:var(--card2);margin-bottom:8px;cursor:pointer}
+.mut{color:var(--mut);font-size:.85rem}
+.nav{justify-content:space-between}
+</style>
+</head>
+<body>
+<div class='wrap'><h1>GOKU CHECKLIST</h1><div id='app'></div></div>
+<script>
+var TAREAS=['Trabajar 6 horas en proyectos','Leer 15 minutos','Entrenar','Jugar con Nicki','Escribir','Publicación diaria','Organizar espacio','Meditar 15 minutos'];
+var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+var IDS=['13z477KWZAap0qGV83qxSkNa83kjLrSI0','1_K4ODn7dJ0wjEl5TtLdgG1Ra0SRJiAMy','1jmbASEmTHZN4LjhDBkMP5rv4D687RdcF','1n-MIfVTXsVi8bOSYjwGThhnfwWnZCPwq'];
+var NIV=[{max:15,n:'Nivel 1: Firme'},{max:30,n:'Nivel 2: Guerrero'},{max:45,n:'Nivel 3: Maestro'},{max:999,n:'Nivel 4: Leyenda'}];
+var db=null;
+try{db=JSON.parse(localStorage.getItem('goku_db')||'null');}catch(e){db=null;}
+if(!db){db={perfiles:{},actual:null};}
+function save(){try{localStorage.setItem('goku_db',JSON.stringify(db));}catch(e){}}
+function p2(n){return n<10?'0'+n:''+n;}
+function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function parse(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+function fmt(s){return parse(s).toLocaleDateString('es',{day:'numeric',month:'short'});}
+var hoy=new Date();
+var vistaY=hoy.getFullYear(),vistaM=hoy.getMonth(),sel=iso(hoy);
+function perfil(){return db.perfiles[db.actual];}
+function E(t,c,x){var e=document.createElement(t);if(c){e.className=c;}if(x!==undefined&&x!==null){e.textContent=x;}return e;}
+function A(p){for(var i=1;i<arguments.length;i++){p.appendChild(arguments[i]);}return p;}
+function cuentaDia(ds){var p=perfil();var h=p.hecho[ds]||[];return p.tareas.filter(function(t){return h.indexOf(t.id)>=0;}).length;}
+function semana(ds){var d=parse(ds);var o=(d.getDay()+6)%7;var r=[];for(var i=0;i<7;i++){r.push(iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()-o+i)));}return r;}
+function puntos(w){var s=0;w.forEach(function(d){s+=cuentaDia(d);});return s;}
+function nivel(p){for(var i=0;i<NIV.length;i++){if(p<NIV[i].max){return{i:i,n:NIV[i].n,max:NIV[i].max};}}}
+function imgIdx(p){return p<5?0:p<15?1:p<25?2:3;}
+function crear(nombre){nombre=nombre.trim();if(!nombre||db.perfiles[nombre]){return;}db.perfiles[nombre]={tareas:TAREAS.map(function(n,i){return{id:'b'+i,n:n};}),hecho:{}};db.actual=nombre;save();render();}
+function marcar(id){var p=perfil();var h=p.hecho[sel]||[];var i=h.indexOf(id);if(i>=0){h.splice(i,1);}else{h.push(id);}p.hecho[sel]=h;save();render();}
+function quitar(id){if(!confirm('¿Quitar esta tarea?')){return;}var p=perfil();p.tareas=p.tareas.filter(function(t){return t.id!==id;});save();render();}
+function agregar(txt){txt=txt.trim();if(!txt){return;}perfil().tareas.push({id:'t'+Date.now(),n:txt});save();render();}
+function mover(n){vistaM+=n;if(vistaM>11){vistaM=0;vistaY++;}if(vistaM<0){vistaM=11;vistaY--;}render();}
+function vistaPerfiles(){
+  var c=E('div','card');
+  A(c,E('div','big','¿Quién eres?'),E('p','mut','Cada persona tiene su propio espacio, tareas y calendario.'));
+  Object.keys(db.perfiles).forEach(function(n){
+    var r=E('div','prof');A(r,E('b',null,n),E('span','mut','Entrar'));
+    r.onclick=function(){db.actual=n;save();render();};c.appendChild(r);
+  });
+  var row=E('div','row');var inp=E('input');inp.type='text';inp.placeholder='Tu nombre';
+  var b=E('button',null,'Crear');b.onclick=function(){crear(inp.value);};
+  A(row,inp,b);c.appendChild(row);return c;
+}
+function vistaMain(){
+  var p=perfil();var w=semana(sel);var pts=puntos(w);var ni=nivel(pts);
+  var root=E('div');
+  var top=E('div','card row nav');var cb=E('button','sec','Cambiar perfil');
+  cb.onclick=function(){db.actual=null;save();render();};
+  A(top,E('b',null,db.actual),cb);
+  var hero=E('div','card hero');var im=E('img');im.src='https://drive.google.com/uc?export=view&id='+IDS[imgIdx(pts)];
+  im.onerror=function(){im.replaceWith(E('div','ph',String(ni.i+1)));};
+  var info=E('div');info.style.flex='1';
+  var tope=ni.max>=999?45:ni.max;var bar=E('div','bar');var fill=E('i');fill.style.width=Math.min(100,pts/tope*100)+'%';bar.appendChild(fill);
+  A(info,E('div','big',ni.n),E('div',null,'Semana: '+pts+' puntos'),bar,E('div','mut','Del '+fmt(w[0])+' al '+fmt(w[6])));
+  A(hero,im,info);
+  var cal=E('div','card');var nav=E('div','row nav');
+  var pr=E('button','sec','<');pr.onclick=function(){mover(-1);};
+  var nx=E('button','sec','>');nx.onclick=function(){mover(1);};
+  var hb=E('button',null,'Hoy');hb.onclick=function(){vistaY=hoy.getFullYear();vistaM=hoy.getMonth();sel=iso(hoy);render();};
+  A(nav,pr,E('b',null,MESES[vistaM]+' '+vistaY),hb,nx);cal.appendChild(nav);
+  var g=E('div','cal');
+  ['L','M','M','J','V','S','D'].forEach(function(x){g.appendChild(E('div','h',x));});
+  var off=(new Date(vistaY,vistaM,1).getDay()+6)%7;var nd=new Date(vistaY,vistaM+1,0).getDate();
+  for(var i=0;i<off;i++){g.appendChild(E('div','d vac'));}
+  for(let d=1;d<=nd;d++){
+    var ds=vistaY+'-'+p2(vistaM+1)+'-'+p2(d);var n=cuentaDia(ds);
+    var cls='d'+(ds===sel?' sel':'')+(ds===iso(hoy)?' hoy':'')+(p.tareas.length&&n===p.tareas.length?' full':'');
+    var cell=E('div',cls,String(d));cell.appendChild(E('small',null,n+'/'+p.tareas.length));
+    cell.onclick=function(){sel=ds;render();};g.appendChild(cell);
+  }
+  cal.appendChild(g);
+  var dia=E('div','card');
+  dia.appendChild(E('div','big',parse(sel).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'})));
+  dia.appendChild(E('p','mut','Cada casilla marcada vale 1 punto.'));
+  var hechos=p.hecho[sel]||[];
+  p.tareas.forEach(function(t){
+    var r=E('div','t');var cb2=E('input');cb2.type='checkbox';cb2.checked=hechos.indexOf(t.id)>=0;
+    cb2.onchange=function(){marcar(t.id);};
+    var x=E('button','x','x');x.onclick=function(){quitar(t.id);};
+    A(r,cb2,E('span',null,t.n),x);dia.appendChild(r);
+  });
+  var row=E('div','row');var inp=E('input');inp.type='text';inp.placeholder='Nueva tarea';
+  var ab=E('button',null,'Agregar');ab.onclick=function(){agregar(inp.value);};
+  A(row,inp,ab);dia.appendChild(row);
+  A(root,top,hero,cal,dia);return root;
+}
+function render(){
+  var y=window.scrollY;var app=document.getElementById('app');app.innerHTML='';
+  if(!db.actual||!db.perfiles[db.actual]){app.appendChild(vistaPerfiles());}else{app.appendChild(vistaMain());}
+  window.scrollTo(0,y);
+}
+render();
+</script>
+</body>
+</html>
